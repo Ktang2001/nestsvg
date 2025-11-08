@@ -6,6 +6,9 @@ on:
       - 'v*'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     strategy:
@@ -24,16 +27,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build artifacts
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build artifacts (no publish)
         run: |
           if [[ "$RUNNER_OS" == "Windows" ]]; then
-            npx electron-builder --win zip nsis
+            npx electron-builder --win zip nsis --publish=never
           elif [[ "$RUNNER_OS" == "macOS" ]]; then
-            npx electron-builder --mac dmg
+            npx electron-builder --mac dmg --publish=never
           else
-            npx electron-builder --linux AppImage
+            npx electron-builder --linux AppImage --publish=never
           fi
         shell: bash
 
