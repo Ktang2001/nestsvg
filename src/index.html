@@ -1,0 +1,241 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NestSVG</title>
+    <style>
+      body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 24px; }
+      h1 { margin-top: 0; }
+      button { padding: 8px 12px; font-size: 14px; }
+    </style>
+  </head>
+  <body style="margin:0; padding:0; height:100vh;">
+    <!-- Main App Layout: toolbar left, canvas center; always present -->
+    <div id="appLayout" style="position:relative; width:100vw; height:100vh; display:flex;">
+      <div id="toolbar" style="width:84px; background:rgba(40,40,40,0.95); color:#fff; padding:8px; box-sizing:border-box; position:relative; z-index:1000; display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:12px; font-weight:600; text-align:center;">TOOLS</div>
+        <button id="toolCreate" title="Create Shape" style="padding:6px;">Create</button>
+        <button id="toolSelect" title="Select" style="padding:6px;">Select</button>
+  <button id="toolPan" title="Pan" style="padding:6px;">Pan</button>
+  <button id="toolRotate" title="Rotate (R)" style="padding:6px;">Rotate</button>
+  <button id="toolScale" title="Scale (Ctrl/Cmd+Shift+S)" style="padding:6px;">Scale</button>
+        <div style="margin-top:6px; font-size:11px;">Zoom</div>
+        <input id="zoomSlider" type="range" min="0.25" max="8" step="0.05" value="1" style="width:100%;" />
+        <div id="zoomLabel" style="font-size:11px; text-align:center;">100%</div>
+      </div>
+
+      <div id="canvasArea" style="flex:1; height:100%; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; background:#2b2b2b;">
+        <div id="canvasWrap" style="position:relative; width:80%; height:90%; display:flex; align-items:center; justify-content:center;">
+          <!-- canvas will be inserted here -->
+        </div>
+        <div id="info" style="position:absolute; left:92px; bottom:8px; color:#ddd; font-size:12px;"></div>
+      </div>
+    </div>
+
+    <!-- Setup Modal: shown on startup for initial dimensions/units -->
+    <div id="setupModal" style="position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:2000;">
+      <div style="background:#fff; color:#222; padding:16px 16px 12px; border-radius:8px; width:360px; box-shadow:0 10px 30px rgba(0,0,0,0.35);">
+        <h2 style="margin:0 0 12px 0; font-size:18px;">Canvas Setup</h2>
+        <form id="canvasForm">
+          <div style="display:flex; gap:8px;">
+            <div style="flex:1;">
+              <label for="width" style="font-size:12px; color:#555;">Width</label>
+              <input id="width" name="width" type="number" min="1" required style="width:100%; padding:6px;" />
+            </div>
+            <div style="flex:1;">
+              <label for="height" style="font-size:12px; color:#555;">Height</label>
+              <input id="height" name="height" type="number" min="1" required style="width:100%; padding:6px;" />
+            </div>
+          </div>
+          <fieldset style="margin-top:12px; border:1px solid #ddd; padding:8px;">
+            <legend style="font-size:12px; color:#555;">Default units</legend>
+            <label><input type="radio" name="units" value="metric" checked /> Metric (mm)</label>
+            <label style="margin-left:12px;"><input type="radio" name="units" value="imperial" /> Imperial (inches)</label>
+          </fieldset>
+          <div style="margin-top:12px; display:flex; justify-content:flex-end; gap:8px;">
+            <button type="submit" style="padding:6px 12px;">Create Canvas</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Create Shape Modal -->
+    <div id="shapeModal" style="position:fixed; inset:0; background:rgba(0,0,0,0.5); display:none; align-items:center; justify-content:center; z-index:2100;">
+      <div style="background:#fff; color:#222; padding:16px; border-radius:8px; width:360px; box-shadow:0 10px 30px rgba(0,0,0,0.35);">
+        <h2 style="margin:0 0 12px 0; font-size:18px;">Create Shape</h2>
+        <form id="shapeForm">
+          <div style="margin-bottom:8px;">
+            <label for="shapeType" style="font-size:12px; color:#555;">Shape</label>
+            <select id="shapeType" name="shapeType" style="width:100%; padding:6px;">
+              <option value="rect">Rectangle</option>
+              <option value="circle">Circle</option>
+            </select>
+          </div>
+
+          <div id="rectInputs" style="display:block;">
+            <div style="display:flex; gap:8px;">
+              <div style="flex:1;">
+                <label for="rectW" style="font-size:12px; color:#555;">Width</label>
+                <input id="rectW" type="number" min="1" step="0.1" value="10" style="width:100%; padding:6px;" />
+              </div>
+              <div style="flex:1;">
+                <label for="rectH" style="font-size:12px; color:#555;">Height</label>
+                <input id="rectH" type="number" min="1" step="0.1" value="6" style="width:100%; padding:6px;" />
+              </div>
+            </div>
+          </div>
+
+          <div id="circleInputs" style="display:none;">
+            <label for="circleR" style="font-size:12px; color:#555;">Radius</label>
+            <input id="circleR" type="number" min="0.5" step="0.1" value="3" style="width:100%; padding:6px;" />
+          </div>
+
+          <div style="margin-top:12px; display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" id="shapeCancel" style="padding:6px 12px;">Cancel</button>
+            <button type="submit" style="padding:6px 12px;">Add</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- About Modal -->
+    <div id="aboutModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); align-items:center; justify-content:center; z-index:2400;">
+      <div style="background:#fff; padding:20px 24px; width:420px; max-height:80vh; overflow:auto; border-radius:8px; box-shadow:0 4px 18px rgba(0,0,0,0.3);">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+          <img src="../assets/logo.png" alt="NestSVG Logo" style="width:48px; height:48px;" />
+          <h2 style="margin:0; font-size:20px;">NestSVG</h2>
+        </div>
+        <p style="margin-top:0;">Version <span id="aboutVersion">0.1.0</span></p>
+        <p>A lightweight cross-platform SVG layout & nesting playground. Create shapes, import an SVG, group/ungroup, rotate, proportionally scale, arrange parts, and export.</p>
+        <ul style="padding-left:20px;">
+          <li>Rotate (modal or handle)</li>
+            <li>Scale (modal or handles)</li>
+            <li>Arrange (spacing & simple nesting)</li>
+            <li>Group / Ungroup</li>
+            <li>Copy / Cut / Paste / Delete</li>
+            <li>SVG export preserves rotations & scaling</li>
+        </ul>
+        <p style="font-size:12px; color:#555;">Logo placeholder in <code>assets/logo.png</code>. Replace for production builds.</p>
+        <div style="text-align:right; margin-top:16px;">
+          <button id="aboutClose">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="helpModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); align-items:center; justify-content:center; z-index:2410;">
+      <div style="background:#fff; padding:20px 24px; width:520px; max-height:80vh; overflow:auto; border-radius:8px; box-shadow:0 4px 18px rgba(0,0,0,0.3); font-size:14px;">
+        <h2 style="margin-top:0;">Help & Shortcuts</h2>
+        <h3 style="margin-bottom:4px;">Basics</h3>
+        <ul style="padding-left:20px; margin-top:4px; line-height:1.4;">
+          <li><strong>Canvas Setup:</strong> Enter width/height first launch.</li>
+          <li><strong>Create:</strong> Add rectangle/circle via Create button.</li>
+          <li><strong>Select:</strong> Click or marquee drag. Shift/Ctrl for multi.</li>
+          <li><strong>Pan:</strong> Pan tool then drag.</li>
+          <li><strong>Zoom:</strong> Use slider (100% default).</li>
+        </ul>
+        <h3 style="margin-bottom:4px;">Transform</h3>
+        <ul style="padding-left:20px; margin-top:4px; line-height:1.4;">
+          <li><strong>Rotate:</strong> Rotate button (R) or top circle handle. Shift snaps 15°.</li>
+          <li><strong>Scale:</strong> Scale button (Ctrl/Cmd+Shift+S) or corner handles. Shift snaps 5% steps.</li>
+          <li><strong>Group / Ungroup:</strong> Ctrl/Cmd+G / Shift+Ctrl/Cmd+G.</li>
+          <li><strong>Arrange:</strong> View → Arrange Shapes…</li>
+        </ul>
+        <h3 style="margin-bottom:4px;">Editing</h3>
+        <ul style="padding-left:20px; margin-top:4px; line-height:1.4;">
+          <li>Copy (Ctrl/Cmd+C), Cut (Ctrl/Cmd+X), Paste (Ctrl/Cmd+V)</li>
+          <li>Delete (Delete/Backspace)</li>
+          <li>Import SVG (Ctrl/Cmd+I)</li>
+          <li>Save (Ctrl/Cmd+S), Save As (Ctrl/Cmd+Shift+S)</li>
+        </ul>
+        <h3 style="margin-bottom:4px;">Export</h3>
+        <ul style="padding-left:20px; margin-top:4px; line-height:1.4;">
+          <li>SVG output includes rotations; scaled geometry emitted directly.</li>
+        </ul>
+        <p style="font-size:12px; color:#555;">Roadmap: undo/redo, advanced nesting, multi-select handles, path editing.</p>
+        <div style="text-align:right; margin-top:16px;">
+          <button id="helpClose">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="renderer.js"></script>
+
+    <!-- Rotate Modal -->
+    <div id="rotateModal" style="position:fixed; inset:0; background:rgba(0,0,0,0.55); display:none; align-items:center; justify-content:center; z-index:2250;">
+      <div style="background:#fff; color:#222; padding:18px; border-radius:10px; width:340px; box-shadow:0 10px 32px rgba(0,0,0,0.4); font-size:14px;">
+        <h2 style="margin:0 0 12px; font-size:18px;">Rotate Selection</h2>
+        <form id="rotateForm">
+          <div style="margin-bottom:10px; color:#555; font-size:12px;" id="rotateSummary">Selected: 0 shapes</div>
+          <label for="rotateDegrees" style="font-size:12px; color:#555;">Angle (degrees, relative to original)</label>
+          <input id="rotateDegrees" name="rotateDegrees" type="number" step="0.1" value="0" style="width:100%; padding:6px; margin-top:4px;" />
+          <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
+            <button type="button" id="rotateCancel" style="padding:6px 12px;">Cancel</button>
+            <button type="submit" style="padding:6px 14px;">Apply</button>
+          </div>
+        </form>
+        <div style="margin-top:8px; font-size:11px; color:#666;">Tip: Positive is clockwise. Hold Shift to snap by 15° when editing the field.</div>
+      </div>
+    </div>
+
+    <!-- Scale Modal -->
+    <div id="scaleModal" style="position:fixed; inset:0; background:rgba(0,0,0,0.55); display:none; align-items:center; justify-content:center; z-index:2260;">
+      <div style="background:#fff; color:#222; padding:18px; border-radius:10px; width:340px; box-shadow:0 10px 32px rgba(0,0,0,0.4); font-size:14px;">
+        <h2 style="margin:0 0 12px; font-size:18px;">Scale Selection</h2>
+        <form id="scaleForm">
+          <div style="margin-bottom:10px; color:#555; font-size:12px;" id="scaleSummary">Selected: 0 shapes</div>
+          <label for="scalePercent" style="font-size:12px; color:#555;">Scale (% of original, proportional)</label>
+          <input id="scalePercent" name="scalePercent" type="number" step="1" min="1" value="100" style="width:100%; padding:6px; margin-top:4px;" />
+          <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
+            <button type="button" id="scaleCancel" style="padding:6px 12px;">Cancel</button>
+            <button type="submit" style="padding:6px 14px;">Apply</button>
+          </div>
+        </form>
+        <div style="margin-top:8px; font-size:11px; color:#666;">Tip: Hold Shift while editing to snap to 5% increments. Scales around shape/group center.</div>
+      </div>
+    </div>
+
+    <!-- Arrange Shapes Modal -->
+    <div id="arrangeModal" style="position:fixed; inset:0; background:rgba(0,0,0,0.55); display:none; align-items:center; justify-content:center; z-index:2200;">
+      <div style="background:#fff; color:#222; padding:18px 18px 14px; border-radius:10px; width:380px; box-shadow:0 10px 32px rgba(0,0,0,0.4); font-size:14px;">
+        <h2 style="margin:0 0 14px; font-size:18px;">Arrange Shapes</h2>
+        <form id="arrangeForm">
+          <div style="display:flex; gap:12px; margin-bottom:10px;">
+            <div style="flex:1;">
+              <label for="hSpacing" style="font-size:12px; color:#555;">Horizontal Spacing</label>
+              <input id="hSpacing" name="hSpacing" type="number" min="0" step="0.01" value="1" style="width:100%; padding:6px;" />
+            </div>
+            <div style="flex:1;">
+              <label for="vSpacing" style="font-size:12px; color:#555;">Vertical Spacing</label>
+              <input id="vSpacing" name="vSpacing" type="number" min="0" step="0.01" value="1" style="width:100%; padding:6px;" />
+            </div>
+          </div>
+          <div style="display:flex; gap:12px; margin-bottom:10px;">
+            <label style="flex:1; display:flex; align-items:center; gap:8px;">
+              <input id="allowRotate" type="checkbox" />
+              <span>Allow 90° rotation</span>
+            </label>
+            <label style="flex:1; display:flex; align-items:center; gap:8px;">
+              <input id="allowNesting" type="checkbox" />
+              <span>Allow nesting</span>
+            </label>
+          </div>
+          <fieldset style="border:1px solid #ddd; padding:8px; margin-bottom:12px;">
+            <legend style="font-size:12px; color:#555;">Spacing Units</legend>
+            <label style="margin-right:12px;"><input type="radio" name="spacingUnits" value="imperial" checked /> Inches (in)</label>
+            <label><input type="radio" name="spacingUnits" value="metric" /> Millimeters (mm)</label>
+          </fieldset>
+          <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" id="arrangeCancel" style="padding:6px 12px;">Cancel</button>
+            <button type="submit" style="padding:6px 14px;">Apply</button>
+          </div>
+        </form>
+        <div style="margin-top:10px; font-size:11px; color:#666; line-height:1.4;">
+          Selected shapes will be laid out into a grid from left-to-right, then top-to-bottom using the provided spacing. Canvas base units are inches; metric input is converted (1 in = 25.4 mm).
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

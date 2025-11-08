@@ -1,0 +1,32 @@
+{
+  "name": "nestsvg",
+  "productName": "NestSVG",
+  "version": "0.1.0",
+  "description": "NestSVG: simple cross-platform nesting/layout canvas for SVG parts",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:unsigned": "set CSC_IDENTITY_AUTO_DISCOVERY=false&& set WIN_CSC_LINK=&& set CSC_LINK=&& electron-builder -w zip",
+    "start:test-export": "set E2E_EXPORT_TEST=1&& electron ."
+  },
+  "build": {
+    "appId": "com.example.nestsvg",
+  "productName": "NestSVG",
+    "mac": {
+      "target": ["dmg"]
+    },
+    "win": {
+      "target": ["zip"]
+    },
+    "linux": {
+      "target": ["AppImage"]
+    }
+  },
+  "devDependencies": {
+    "electron": "^26.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "author": "",
+  "license": "MIT"
+}
