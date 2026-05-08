@@ -22,7 +22,7 @@ npm run dist
 
 Notes
 - Packaging on each platform should ideally be done on that platform (mac dmg needs macOS; Windows NSIS best on Windows; AppImage built on Linux).
-- The default icon (assets/logo.png) is a placeholder; replace with platform-specific icons (.icns for macOS, .ico for Windows) and update build config.
+
 
 Features
 - Create rectangles & circles
